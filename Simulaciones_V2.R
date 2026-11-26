@@ -1,3 +1,11 @@
+# --- Rutas reproducibles (cambio 2026-11-24) ---
+# Antes: read.csv("/data_conjunta_pura.csv") buscaba el archivo en la raiz
+# del disco, donde nunca estaba. Ahora es relativo a la raiz del repo.
+# Para correr: desde la raiz del repo, Rscript Simulaciones_V2.R
+# Paquetes: biwavelet, RTransferEntropy, vars, mvtnorm, lmtest, dplyr,
+# tidyr, data.table, tseries, quantmod, fImport, urca
+# install.packages(c("biwavelet","RTransferEntropy","vars","mvtnorm","lmtest",
+#   "dplyr","tidyr","data.table","tseries","quantmod","fImport","urca"))
 
 #install.packages('vars')
 #install.packages("biwavelet")
@@ -844,8 +852,11 @@ library(fImport)
 library(urca)
 
 
-Database <- read.csv("/data_conjunta_pura.csv")
-Database2 <- read.csv("/data_conjunta.csv")
+Database <- read.csv("data/data_conjunta_pura.csv")
+Database2 <- read.csv("data/data_conjunta.csv")
+if (!file.exists("data/data_conjunta_pura.csv")) stop("Falta data/data_conjunta_pura.csv. Generala con el pipeline de Python (ver data/README.md).")
+if (!file.exists("data/data_conjunta.csv")) stop("Falta data/data_conjunta.csv. Generala con el pipeline de Python (ver data/README.md).")
+
 
 df=data.frame( matrix(ncol = (ncol(Database)-1), nrow = (nrow(Database)-1)))
 colnames(df) = c("Date", "Precio", "Volumen", "Vocabulario")

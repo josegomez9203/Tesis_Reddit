@@ -17,6 +17,22 @@ import json # Manipulación de información JSON
 import csv # Para convertir las tablas finales en archivos csv y guardarla en la máquina local
 import time # Convertir el tiempo UTC en tiempo GMT
 import datetime # Manipulación del tiempo
+from pathlib import Path
+
+# --- Rutas reproducibles (cambio 2026-11-24) ---
+# Antes: rutas absolutas como "/home/josegomez/" o de Colab "/content/drive/...",
+# que solo existian en la maquina original. Ahora todo es relativo a la raiz
+# del repositorio, asi el codigo corre en cualquier maquina clonando el repo.
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+location = str(RAW_DIR) + "/"
+# NOTA: este script usa api.pushshift.io, un endpoint legacy que Reddit
+# restringio. Si la API ya no responde, la extraccion falla con un error
+# HTTP claro; en ese caso usa una fuente alternativa (ver README.md).
 
 # Adaptado de https://gist.github.com/dylankilkenny/3dbf6123527260165f8c5c3bc3ee331b
 # Se construye la URL de Pushshift, accediendo a una pagina web donde está almacenada la información en JSON a manera de lista
@@ -119,4 +135,4 @@ def updateSubs_file(location):
             
         print(str(upload_count) + " submissions han sido guardados en un archivo csv")
 
-updateSubs_file(location)
+updateSubs_file(location)  # location = data/raw/

@@ -7,7 +7,19 @@ Original file is located at
     https://colab.research.google.com/drive/1rSwxwHVORoCizhjYtw_GUwBiElT28QqZ
 """
 
-location = "/home/josegomez/"
+from pathlib import Path
+
+# --- Rutas reproducibles (cambio 2026-11-24) ---
+# Antes: rutas absolutas como "/home/josegomez/" o de Colab "/content/drive/...",
+# que solo existian en la maquina original. Ahora todo es relativo a la raiz
+# del repositorio, asi el codigo corre en cualquier maquina clonando el repo.
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+location = str(ROOT) + "/"
 
 # Commented out IPython magic to ensure Python compatibility.
 import pandas as pd # Uso de dataframes
@@ -48,7 +60,12 @@ from hdbscan import HDBSCAN
 #data_ws = pd.read_csv(location +"data/WallStreetbets.csv")
 #data_y = pd.read_csv(location +"data/Finance/Yahoo_GME.csv")
 #data_proc = pd.read_csv(location +"data/data_procesada.csv")
-data_titles = pd.read_csv(location +"data/data_title.csv")
+if not (PROCESSED_DIR / "data_title.csv").exists():
+    raise FileNotFoundError(
+        "Falta data/processed/data_title.csv. Se genera en el paso de analisis "
+        "(data_procesada.csv -> titulos limpios). Ver data/README.md."
+    )
+data_titles = pd.read_csv(PROCESSED_DIR / "data_title.csv")
 
 #del data_ws['Unnamed: 0']
 #del data_proc['Unnamed: 0']

@@ -1,0 +1,22 @@
+# Dependencias Python de Tesis_Reddit
+# Instalar con: python -m pip install -r requirements.txt
+# Probado en este trabajo solo pandas 2.1.4 / Python 3.12; el resto son las
+# librerias que el codigo original ya importaba.
+pandas
+numpy
+matplotlib
+seaborn
+plotly
+wordcloud
+nltk
+textblob
+spacy
+scikit-learn
+statsmodels
+yfinance
+requests
+bertopic
+sentence-transformers
+umap-learn
+hdbscan
+datasets

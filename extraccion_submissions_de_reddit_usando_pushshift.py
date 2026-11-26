@@ -24,6 +24,21 @@ import csv # Para convertir las tablas finales en archivos csv y guardarla en la
 import time # Convertir el tiempo UTC en tiempo GMT
 import datetime # Manipulación del tiempo
 #from google.colab import drive
+from pathlib import Path
+
+# --- Rutas reproducibles (cambio 2026-11-24) ---
+# Antes: rutas absolutas como "/home/josegomez/" o de Colab "/content/drive/...",
+# que solo existian en la maquina original. Ahora todo es relativo a la raiz
+# del repositorio, asi el codigo corre en cualquier maquina clonando el repo.
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+location = str(DATA_DIR) + "/"
+# NOTA: `location` nunca estaba definido en el original (solo comentado),
+# por eso el script fallaba con NameError. Ahora apunta a data/.
 #drive.mount('/content/drive')
 #location = "/content/drive/MyDrive/Pushshift/"
 
@@ -191,7 +206,7 @@ end='2022-01-01'
 df_y=yf.download(tick,start, end, progress=False)
 df_y.head(5)
 
-file_Yaho = (location+"Finance/Yahoo_GME.csv")
+file_Yaho = DATA_DIR / "Yahoo_GME.csv"  # antes: Finance/Yahoo_GME.csv
 
 df_y.to_csv(file_Yaho)
 
@@ -224,13 +239,13 @@ from nltk.sentiment.vader import SentimentIntensityAnalyzer as vad
 from sklearn import preprocessing
 
 data = pd.read_csv(location +"WallStreetbets.csv")
-data_y = pd.read_csv(location +"Finance/Yahoo_GME.csv")
+data_y = pd.read_csv(DATA_DIR / "Yahoo_GME.csv")
 del data['Unnamed: 0']
 
 # Commented out IPython magic to ensure Python compatibility.
 # %pylab inline
  
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 
 x1 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in data_y["Date"]]
 y11= data_y["Adj Close"]
@@ -295,7 +310,7 @@ y=data['Publish Date'].unique()
 x2 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in y]
 y22 = data['Publish Date'].value_counts().sort_index()
 y2 = preprocessing.scale(data['Publish Date'].value_counts().sort_index())
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Volumen de noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -356,7 +371,7 @@ y = df_unique_words['Publish Date'].unique()
 x3 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in y]
 y33 = df_unique_words['Title']
 y3 = preprocessing.scale(df_unique_words['Title'])
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Palabras unicas en noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -373,7 +388,7 @@ razon_q # Si q<1 => PCA
 y = razon_q['Publish Date'].unique()
 x = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in y]
 sub_date = razon_q['Razon']
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Razon en noticias y palabras de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -383,7 +398,7 @@ plt.show()
 
 print("Dias que se puede realizar PCA: ",razon_q.apply(lambda x: x['Razon']<1, axis=1).sum())
 
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -426,28 +441,33 @@ file_txt = (location+"data_conjunta.csv")
 Datos.to_csv(file_txt)
 Datos
 
-data_est = pd.read_csv(location +"df_fin.csv")
-del data_est['Unnamed: 0']
-data_est
+# data/df_fin.csv no se genera en ningun paso de este pipeline, por eso
+# la lectura original fallaba. Si el archivo existe, se corre Granger;
+# si no, se avisa y se sigue con el resto del analisis.
+if (DATA_DIR / "df_fin.csv").exists():
+    data_est = pd.read_csv(DATA_DIR / "df_fin.csv")
+    del data_est['Unnamed: 0']
+    data_est
+    from statsmodels.tsa.stattools import grangercausalitytests
+    PV=grangercausalitytests(data_est[["Precio","Volumen"]],5)
+    VP=grangercausalitytests(data_est[["Volumen","Precio"]],5)
+    PVo=grangercausalitytests(data_est[["Precio","Vocabulario"]],5)
+    VoP=grangercausalitytests(data_est[["Vocabulario","Precio"]],5)
+    VVo=grangercausalitytests(data_est[["Volumen","Vocabulario"]],5)
+    VoV=grangercausalitytests(data_est[["Vocabulario","Volumen"]],5)
+else:
+    print("Aviso: falta data/df_fin.csv, se omiten las pruebas de Granger (ver data/README.md).")
 
-from statsmodels.tsa.stattools import grangercausalitytests
-PV=grangercausalitytests(data_est[["Precio","Volumen"]],5)
-VP=grangercausalitytests(data_est[["Volumen","Precio"]],5)
-
-PVo=grangercausalitytests(data_est[["Precio","Vocabulario"]],5)
-VoP=grangercausalitytests(data_est[["Vocabulario","Precio"]],5)
-
-VVo=grangercausalitytests(data_est[["Volumen","Vocabulario"]],5)
-VoV=grangercausalitytests(data_est[["Vocabulario","Volumen"]],5)
-
-import statsmodels.api as sm
-from statsmodels.tsa.stattools import grangercausalitytests
-import numpy as np
-data = sm.datasets.macrodata.load_pandas()
-data = data.data[["realgdp", "realcons"]].pct_change().dropna()
-gc_res = grangercausalitytests(data,2)
-#gc_res = grangercausalitytests(data,)
-gc_res
+# NOTA (2026-11-24): el bloque siguiente estaba activo en el original y
+# sobreescribia `data` (los posts de WallStreetbets) con datos macroeconomicos
+# de ejemplo de statsmodels. Se comenta porque no pertenece a la tesis.
+# import statsmodels.api as sm
+# from statsmodels.tsa.stattools import grangercausalitytests
+# import numpy as np
+# data = sm.datasets.macrodata.load_pandas()
+# data = data.data[["realgdp", "realcons"]].pct_change().dropna()
+# gc_res = grangercausalitytests(data,2)
+# gc_res
 
 serie_precio = data_y[["Date","Close"]]
 

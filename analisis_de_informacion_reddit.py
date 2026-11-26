@@ -10,7 +10,19 @@ Analisis de información, se maneja e interpreta la información generada de Red
 Definir la ruta "location" donde se encuentra la información de las noticias necesarias para hacer el análisis.
 """
 
-location = "/home/josegomez/"
+from pathlib import Path
+
+# --- Rutas reproducibles (cambio 2026-11-24) ---
+# Antes: rutas absolutas como "/home/josegomez/" o de Colab "/content/drive/...",
+# que solo existian en la maquina original. Ahora todo es relativo a la raiz
+# del repositorio, asi el codigo corre en cualquier maquina clonando el repo.
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+location = str(ROOT) + "/"
 
 # Commented out IPython magic to ensure Python compatibility.
 import numpy as np 
@@ -39,14 +51,21 @@ from sklearn import preprocessing
 import plotly.graph_objects as go
 import spacy
 
-data = pd.read_csv(location +"data/WallStreetbets.csv")
-data_y = pd.read_csv(location +"data/Finance/Yahoo_GME.csv")
+# El archivo WallStreetbets.csv no esta en el repo (ver data/README.md).
+# Si falta, el analisis no puede correr; el mensaje explica donde ponerlo.
+if not (DATA_DIR / "WallStreetbets.csv").exists():
+    raise FileNotFoundError(
+        "Falta data/WallStreetbets.csv. Regeneralo con extraccion_submissions_de_reddit_usando_pushshift.py "
+        "o colocalo en data/. El resto del analisis (precio GME) si esta disponible en data/Yahoo_GME.csv."
+    )
+data = pd.read_csv(DATA_DIR / "WallStreetbets.csv")
+data_y = pd.read_csv(DATA_DIR / "Yahoo_GME.csv")  # antes: data/Finance/Yahoo_GME.csv, el archivo esta en data/
 del data['Unnamed: 0']
 
 # Commented out IPython magic to ensure Python compatibility.
 # %pylab inline
  
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 
 x1 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in data_y["Date"]]
 y11= data_y["Adj Close"]
@@ -95,7 +114,7 @@ y=data['Publish Date'].unique()
 x2 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in y]
 y22 = data['Publish Date'].value_counts().sort_index()
 y2 = preprocessing.scale(data['Publish Date'].value_counts().sort_index())
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Volumen de noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -141,7 +160,7 @@ fig.show()
 #data_proc = data_proc.drop_duplicates()
 #data_proc
 
-data_proc = pd.read_csv(location +"data/data_procesada.csv")
+data_proc = pd.read_csv(PROCESSED_DIR / "data_procesada.csv")
 del data_proc['Unnamed: 0']
 count_unique_words = data_proc['Title'].apply(lambda x:len(set(str(x).split())))
 df_unique_words = pd.concat([data_proc['Publish Date'],count_unique_words], axis=1)
@@ -151,7 +170,7 @@ y = df_unique_words['Publish Date'].unique()
 x3 = [dt.datetime.strptime(d, "%Y-%m-%d").date() for d in y]
 y33 = df_unique_words['Title']
 y3 = preprocessing.scale(df_unique_words['Title'])
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Palabras unicas en noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
@@ -159,7 +178,7 @@ plt.ylabel("Palabras Unicas")
 plt.plot_date(x3,y33,c="blue",ls="--" ,lw=2)
 plt.show()
 
-pylab.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
+plt.rcParams['figure.figsize'] = (15, 9)   # Change the size of plots
 plt.title("Noticias de wallstretbets de Enero 2020 a Enero 2022 ")
 plt.xlabel("Dia")
 plt.xticks(rotation=45)
